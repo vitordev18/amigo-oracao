@@ -1,3 +1,5 @@
+import { parseArgs as nodeParseArgs } from 'node:util';
+
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function env(...names) {
@@ -69,15 +71,17 @@ export const color = {
 };
 
 export function parseArgs(argv) {
-  const args = { _: [] };
-  for (let i = 0; i < argv.length; i++) {
-    const token = argv[i];
-    if (token.startsWith('--')) {
-      const key = token.slice(2);
-      const next = argv[i + 1];
-      if (next && !next.startsWith('--')) { args[key] = next; i++; }
-      else args[key] = true;
-    } else args._.push(token);
-  }
-  return args;
+  const { values, positionals } = nodeParseArgs({
+    args: argv,
+    strict: false,
+    allowPositionals: true,
+    options: {
+      mx: { type: 'boolean', default: false },
+      force: { type: 'boolean', default: false },
+      confirm: { type: 'boolean', default: false },
+      to: { type: 'string' },
+      para: { type: 'string' },
+    },
+  });
+  return { _: positionals, ...values };
 }

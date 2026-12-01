@@ -1,71 +1,32 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { existsSync } from 'node:fs';
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { loadParticipants, checkMX, printValidation } from './participants.js';
-import { draw, verifyDraw, drawStructure, fingerprint } from './draw.js';
-import { sendAll, saveDraw, readLog, printSummary } from './dispatch.js';
+import { draw, drawStructure, fingerprint } from './draw.js';
+import { sendAll, createConsoleProgress, printSummary } from './dispatch.js';
+import {
+  resolvePaths,
+  loadConfig,
+  getMissingCredentials,
+} from './config.js';
+import {
+  saveDraw,
+  loadDraw,
+  loadAndVerifyDraw,
+  readLog,
+  diffParticipantsWithDraw,
+} from './store.js';
 import { sendWithRetry } from './mailer.js';
 import { buildSubject, buildText, buildHTML } from './template.js';
-import { parseArgs, color, env } from './utils.js';
+import { parseArgs, color } from './utils.js';
 
-const ROOT = path.resolve(import.meta.dirname, '..');
-
-function resolveParticipantsFile() {
-  const fromEnv = env('PARTICIPANTS_FILE', 'ARQUIVO_PARTICIPANTES');
-  if (fromEnv) return path.resolve(ROOT, fromEnv);
-  for (const candidate of ['participants.csv', 'participantes.csv']) {
-    const full = path.join(ROOT, candidate);
-    if (existsSync(full)) return full;
-  }
-  return path.join(ROOT, 'participants.csv');
-}
-
-const PARTICIPANTS_FILE = resolveParticipantsFile();
-const DRAW_FILE = path.join(ROOT, 'output', 'draw.json');
-const LOG_FILE = path.join(ROOT, 'output', 'sends.jsonl');
-const PREVIEW_FILE = path.join(ROOT, 'previa-email.html');
-
-function loadConfig({ requireCredentials = true } = {}) {
-  const config = {
-    provider: (env('PROVIDER', 'PROVEDOR') || 'brevo').toLowerCase(),
-    brevoApiKey: env('BREVO_API_KEY'),
-    resendApiKey: env('RESEND_API_KEY'),
-    smtpHost: env('SMTP_HOST'),
-    smtpPort: env('SMTP_PORT'),
-    smtpUser: env('SMTP_USER'),
-    smtpPass: env('SMTP_PASS'),
-    senderName: env('SENDER_NAME', 'REMETENTE_NOME') || 'Amigo Oração',
-    senderEmail: env('SENDER_EMAIL', 'REMETENTE_EMAIL'),
-    replyTo: env('REPLY_TO', 'RESPONDER_PARA') || '',
-    eventName: env('EVENT_NAME', 'EVENTO_NOME') || 'Amigo Oração',
-    revealDate: (env('REVEAL_DATE', 'DATA_REVELACAO') || '').trim(),
-    revealClock: (env('REVEAL_CLOCK', 'HORARIO_REVELACAO') || '').trim(),
-    verse: env('VERSE', 'VERSICULO') || '',
-    logoUrl: env('LOGO_URL') || '',
-    drawMode: (env('DRAW_MODE', 'MODO_SORTEIO') || 'cycle').toLowerCase(),
-    sendIntervalMs: Number(env('SEND_INTERVAL_MS', 'INTERVALO_MS') || 700),
-    maxSendAttempts: Number(env('MAX_SEND_ATTEMPTS', 'MAX_TENTATIVAS_ENVIO') || 4),
-  };
-
-  if (config.drawMode === 'ciclo') config.drawMode = 'cycle';
-  if (config.drawMode === 'livre') config.drawMode = 'free';
-
-  if (requireCredentials) {
-    const missing = [];
-    if (!config.senderEmail) missing.push('SENDER_EMAIL');
-    if (config.provider === 'brevo' && !config.brevoApiKey) missing.push('BREVO_API_KEY');
-    if (config.provider === 'resend' && !config.resendApiKey) missing.push('RESEND_API_KEY');
-    if (config.provider === 'smtp' && (!config.smtpHost || !config.smtpUser)) {
-      missing.push('SMTP_HOST/SMTP_USER');
-    }
-    if (missing.length) {
-      console.error(color.error(`\n✗ Faltam variáveis no .env: ${missing.join(', ')}\n`));
-      process.exit(1);
-    }
-  }
-  return config;
-}
+const {
+  participantsFile: PARTICIPANTS_FILE,
+  drawFile: DRAW_FILE,
+  logFile: LOG_FILE,
+  previewFile: PREVIEW_FILE,
+} = resolvePaths();
 
 async function loadOrExit() {
   if (!existsSync(PARTICIPANTS_FILE)) {
@@ -191,27 +152,12 @@ async function cmdSend(args) {
     process.exit(1);
   }
 
-  const data = JSON.parse(await readFile(DRAW_FILE, 'utf8'));
-  const pairs = data.pairs.map((pair) => ({
-    giver: { ...pair.giver, id: pair.giver.email, exclude: [] },
-    receiver: { ...pair.receiver, id: pair.receiver.email, exclude: [] },
-  }));
-
-  verifyDraw(pairs, pairs.map((p) => p.giver));
-  if (fingerprint(pairs) !== data.fingerprint) {
-    console.error(color.error('\n✗ A impressão digital não confere: draw.json foi alterado.\n'));
-    process.exit(1);
-  }
-
+  const { data, pairs } = await loadAndVerifyDraw(DRAW_FILE);
   const dryRun = !args.confirm;
 
   const current = await loadParticipants(PARTICIPANTS_FILE).catch(() => null);
   if (current) {
-    const drawn = new Set(pairs.map((p) => p.giver.email));
-    const listed = new Set(current.participants.map((p) => p.email));
-    const added = [...listed].filter((email) => !drawn.has(email));
-    const removed = [...drawn].filter((email) => !listed.has(email));
-
+    const { added, removed } = diffParticipantsWithDraw(pairs, current.participants);
     if (added.length || removed.length) {
       console.error(color.error('\n✗ A lista de participantes mudou depois do sorteio:'));
       added.forEach((e) => console.error(color.error(`    + ${e} — está no CSV, mas não foi sorteado`)));
@@ -226,7 +172,12 @@ async function cmdSend(args) {
   }
 
   const summary = await sendAll({
-    config, pairs, logPath: LOG_FILE, drawFingerprint: data.fingerprint, dryRun,
+    config,
+    pairs,
+    logPath: LOG_FILE,
+    drawFingerprint: data.fingerprint,
+    dryRun,
+    onProgress: createConsoleProgress(),
   });
   printSummary(summary);
   if (dryRun) {
@@ -257,9 +208,7 @@ async function cmdStatus() {
     steps.push(['Lista', true, `${list.participants.length} participante(s) válido(s)`]);
   }
 
-  const credentialKey = { brevo: config.brevoApiKey, resend: config.resendApiKey,
-                          smtp: config.smtpHost }[config.provider];
-  const configOk = Boolean(config.senderEmail && credentialKey);
+  const configOk = getMissingCredentials(config).length === 0;
   steps.push(['Configuração', configOk,
     configOk ? `provedor ${config.provider}, remetente ${config.senderEmail}`
              : 'faltam credenciais ou remetente no .env']);
@@ -268,14 +217,7 @@ async function cmdStatus() {
             'node --env-file=.env src/cli.js test --to voce@email.com'];
   }
 
-  let drawData = null;
-  if (existsSync(DRAW_FILE)) {
-    try {
-      drawData = JSON.parse(await readFile(DRAW_FILE, 'utf8'));
-    } catch {
-      drawData = null;
-    }
-  }
+  const drawData = await loadDraw(DRAW_FILE);
   if (drawData) {
     const when = new Date(drawData.generatedAt).toLocaleString('pt-BR');
     steps.push(['Sorteio', true, `${drawData.total} pares selados em ${when}`]);
@@ -290,6 +232,7 @@ async function cmdStatus() {
   const log = await readLog(LOG_FILE, { drawFingerprint: drawData?.fingerprint ?? null });
   const sent = [...log.values()].filter((r) => r.status === 'sent');
   const failed = [...log.values()].filter((r) => r.status === 'failed');
+  const removeCmd = process.platform === 'win32' ? `del ${DRAW_FILE}` : `rm ${DRAW_FILE}`;
 
   if (log.size === 0) {
     steps.push(['Envio', false, 'nenhum envio registrado']);
@@ -311,7 +254,7 @@ async function cmdStatus() {
       next = missing > 0
         ? ['Faltam participantes na fila:', 'node --env-file=.env src/cli.js send --confirm']
         : ['Tudo enviado. Depois do evento, remova o arquivo que revela os pares:',
-           `del ${DRAW_FILE}`];
+           removeCmd];
     }
   }
 
@@ -326,17 +269,9 @@ async function cmdStatus() {
   console.log(color.info(`  ${next[1]}\n`));
 }
 
-async function currentFingerprint() {
-  if (!existsSync(DRAW_FILE)) return null;
-  try {
-    return JSON.parse(await readFile(DRAW_FILE, 'utf8')).fingerprint ?? null;
-  } catch {
-    return null;
-  }
-}
-
 async function cmdReport() {
-  const state = await readLog(LOG_FILE, { drawFingerprint: await currentFingerprint() });
+  const drawData = await loadDraw(DRAW_FILE);
+  const state = await readLog(LOG_FILE, { drawFingerprint: drawData?.fingerprint ?? null });
   if (state.size === 0) {
     console.log(color.warn('\nNenhum envio registrado ainda.\n'));
     return;

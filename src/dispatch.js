@@ -1,35 +1,25 @@
-import { appendFile, readFile, writeFile, mkdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { appendFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { sleep, color } from './utils.js';
-import { sendWithRetry } from './mailer.js';
+import { createMailer } from './mailer.js';
 import { buildSubject, buildText, buildHTML } from './template.js';
+import { readLogPartitioned, readLog, saveDraw } from './store.js';
 
-export async function readLog(logPath, { drawFingerprint = null } = {}) {
-  if (!existsSync(logPath)) return new Map();
-  const content = await readFile(logPath, 'utf8');
-  const state = new Map();
-  for (const line of content.split('\n')) {
-    if (!line.trim()) continue;
-    try {
-      const record = JSON.parse(line);
-      if (drawFingerprint && record.draw !== drawFingerprint) continue;
-      state.set(record.email, record);
-    } catch { /* linha truncada por queda abrupta */ }
-  }
-  return state;
-}
+export { readLog, saveDraw };
 
-export async function saveDraw(filePath, data) {
-  await mkdir(path.dirname(filePath), { recursive: true });
-  await writeFile(filePath, JSON.stringify(data, null, 2), 'utf8');
-}
-
-export async function sendAll({ config, pairs, logPath, drawFingerprint, dryRun = false }) {
+export async function sendAll({
+  config,
+  pairs,
+  logPath,
+  drawFingerprint,
+  dryRun = false,
+  onProgress = () => {},
+  mailer: injectedMailer = null,
+  sleepFn = sleep,
+}) {
   await mkdir(path.dirname(logPath), { recursive: true });
-  const alreadyProcessed = await readLog(logPath, { drawFingerprint });
-  const everyRecord = await readLog(logPath);
-  const foreignRecords = everyRecord.size - alreadyProcessed.size;
+  const { state: alreadyProcessed, foreignCount: foreignRecords } =
+    await readLogPartitioned(logPath, { drawFingerprint });
 
   const queue = pairs.filter(({ giver }) => {
     const previous = alreadyProcessed.get(giver.email);
@@ -38,65 +28,94 @@ export async function sendAll({ config, pairs, logPath, drawFingerprint, dryRun 
   });
 
   const skipped = pairs.length - queue.length;
-  console.log(color.info(`\nFila de envio: ${queue.length} de ${pairs.length} participantes.`));
-  if (skipped > 0) console.log(color.dim(`  (${skipped} já haviam sido enviados com sucesso)`));
-  if (foreignRecords > 0) {
-    console.log(color.dim(`  (${foreignRecords} registro(s) de outro sorteio ignorados)`));
-  }
-  if (dryRun) console.log(color.warn('  MODO SIMULAÇÃO — nenhum e-mail será realmente enviado.\n'));
+  onProgress({
+    type: 'start',
+    total: pairs.length,
+    queued: queue.length,
+    skipped,
+    foreignRecords,
+    dryRun,
+  });
 
+  const mailer = injectedMailer ?? (dryRun ? null : createMailer(config));
+  const ownsMailer = !injectedMailer && Boolean(mailer);
   const results = [];
 
-  for (let i = 0; i < queue.length; i++) {
-    const { giver, receiver } = queue[i];
-    const context = {
-      name: giver.name.split(' ')[0],
-      friend: receiver.name,
-      event: config.eventName,
-      revealDate: config.revealDate,
-      revealClock: config.revealClock,
-      verse: config.verse,
-      logoUrl: config.logoUrl,
-    };
+  try {
+    for (let i = 0; i < queue.length; i++) {
+      const { giver, receiver } = queue[i];
+      const context = {
+        name: giver.name.split(' ')[0],
+        friend: receiver.name,
+        event: config.eventName,
+        revealDate: config.revealDate,
+        revealClock: config.revealClock,
+        verse: config.verse,
+        logoUrl: config.logoUrl,
+      };
 
-    const message = {
-      to: giver.email,
-      toName: giver.name,
-      subject: buildSubject(context),
-      text: buildText(context),
-      html: buildHTML(context),
-    };
+      const message = {
+        to: giver.email,
+        toName: giver.name,
+        subject: buildSubject(context),
+        text: buildText(context),
+        html: buildHTML(context),
+      };
 
-    const prefix = `[${String(i + 1).padStart(3, ' ')}/${queue.length}]`;
-    process.stdout.write(`${prefix} ${giver.name} <${giver.email}> ... `);
+      onProgress({ type: 'sending', index: i + 1, total: queue.length, giver });
 
-    const result = dryRun
-      ? { ok: true, messageId: 'simulado', attempts: 0 }
-      : await sendWithRetry(config, message);
+      const result = dryRun
+        ? { ok: true, messageId: 'simulado', attempts: 0 }
+        : await mailer.sendWithRetry(message);
 
-    const record = {
-      at: new Date().toISOString(),
-      draw: drawFingerprint,
-      name: giver.name,
-      email: giver.email,
-      status: result.ok ? (dryRun ? 'simulated' : 'sent') : 'failed',
-      attempts: result.attempts,
-      messageId: result.messageId ?? null,
-      error: result.error ?? null,
-    };
-    results.push(record);
+      const record = {
+        at: new Date().toISOString(),
+        draw: drawFingerprint,
+        name: giver.name,
+        email: giver.email,
+        status: result.ok ? (dryRun ? 'simulated' : 'sent') : 'failed',
+        attempts: result.attempts,
+        messageId: result.messageId ?? null,
+        error: result.error ?? null,
+      };
+      results.push(record);
 
-    if (!dryRun) await appendFile(logPath, JSON.stringify(record) + '\n', 'utf8');
+      if (!dryRun) await appendFile(logPath, JSON.stringify(record) + '\n', 'utf8');
 
-    console.log(result.ok ? color.ok('OK') : color.error(`FALHA — ${result.error}`));
+      onProgress({ type: 'sent', index: i + 1, total: queue.length, giver, result, record });
 
-    if (!dryRun && i < queue.length - 1) await sleep(Number(config.sendIntervalMs || 700));
+      if (!dryRun && i < queue.length - 1) await sleepFn(Number(config.sendIntervalMs || 700));
+    }
+  } finally {
+    if (ownsMailer) await mailer.close();
   }
 
   const sent = results.filter((r) => r.status === 'sent' || r.status === 'simulated');
   const failed = results.filter((r) => r.status === 'failed');
 
   return { total: pairs.length, skipped, sent, failed };
+}
+
+export function createConsoleProgress() {
+  return (event) => {
+    if (event.type === 'start') {
+      console.log(color.info(`\nFila de envio: ${event.queued} de ${event.total} participantes.`));
+      if (event.skipped > 0) {
+        console.log(color.dim(`  (${event.skipped} já haviam sido enviados com sucesso)`));
+      }
+      if (event.foreignRecords > 0) {
+        console.log(color.dim(`  (${event.foreignRecords} registro(s) de outro sorteio ignorados)`));
+      }
+      if (event.dryRun) {
+        console.log(color.warn('  MODO SIMULAÇÃO — nenhum e-mail será realmente enviado.\n'));
+      }
+    } else if (event.type === 'sending') {
+      const prefix = `[${String(event.index).padStart(3, ' ')}/${event.total}]`;
+      process.stdout.write(`${prefix} ${event.giver.name} <${event.giver.email}> ... `);
+    } else if (event.type === 'sent') {
+      console.log(event.result.ok ? color.ok('OK') : color.error(`FALHA — ${event.result.error}`));
+    }
+  };
 }
 
 export function printSummary({ total, skipped, sent, failed }) {

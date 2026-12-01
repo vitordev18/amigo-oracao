@@ -8,7 +8,7 @@
     "node": ">=20.6.0"
   },
   "scripts": {
-    "test": "node tests/invariants.js",
+    "test": "node --test tests/*.test.js && node tests/invariants.js",
     "status": "node --env-file=.env src/cli.js status",
     "validate": "node --env-file=.env src/cli.js validate",
     "preview": "node --env-file=.env src/cli.js preview",
