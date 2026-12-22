@@ -1,1 +1,36 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --red: #b00016;
+  --paper: #fbf3ef;
+  --ink: #2b2320;
+  --soft: #6b5a54;
+  --line: #e6d0c6;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 56rem; margin: 0 auto; padding: 1rem; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.2rem; }
+a { color: var(--red); }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.between { justify-content: space-between; }
+.grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); margin-bottom: 0.75rem; }
+label { display: grid; gap: 0.25rem; font-weight: 600; }
+label.check { display: flex; align-items: center; gap: 0.4rem; }
+input, select, textarea { font: inherit; padding: 0.45rem; border: 1px solid var(--line); border-radius: 6px; width: 100%; }
+input[type='checkbox'] { width: auto; }
+button { font: inherit; padding: 0.5rem 1rem; border: 1px solid var(--red); border-radius: 6px; background: var(--red); color: #fff; cursor: pointer; }
+button.secondary { background: #fff; color: var(--red); }
+button:disabled { opacity: 0.5; cursor: default; }
+:focus-visible { outline: 3px solid #f5731e; outline-offset: 2px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 0.4rem; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+.error { color: var(--red); font-weight: 600; }
+.ok { color: #1f6b3a; font-weight: 600; }
+.muted { color: var(--soft); }
+.steps { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; }
+.steps button { background: #fff; color: var(--ink); border-color: var(--line); }
+.steps button[aria-current='step'] { background: var(--red); color: #fff; border-color: var(--red); }
+iframe { width: 100%; height: 32rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+progress { width: 100%; }
