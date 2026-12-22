@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Verified derangement draw and confidential email delivery for a prayer-partner event",
   "engines": {
-    "node": ">=20.6.0"
+    "node": "24.x"
   },
   "scripts": {
     "test": "node --test tests/*.test.js tests/api/*.test.js && node tests/invariants.js",
