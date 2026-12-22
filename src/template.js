@@ -1,4 +1,4 @@
-import { escapeHTML } from './utils.js';
+import { escapeHTML } from './csv.js';
 
 const BRAND = {
   red: '#E4001B',

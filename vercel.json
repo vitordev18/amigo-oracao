@@ -5,5 +5,6 @@
   "buildCommand": "npm --prefix web run build",
   "outputDirectory": "web/dist/web/browser",
   "devCommand": "npm --prefix web start -- --port $PORT",
+  "functions": { "api/events/*/send.ts": { "maxDuration": 120 } },
   "rewrites": [{ "source": "/((?!api/|@|.*\\.).*)", "destination": "/index.html" }]
 }

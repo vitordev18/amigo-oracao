@@ -60,10 +60,4 @@ export async function loadAndVerifyDraw(filePath) {
   return { data, pairs };
 }
 
-export function diffParticipantsWithDraw(pairs, participants) {
-  const drawn = new Set(pairs.map((p) => p.giver.email));
-  const listed = new Set(participants.map((p) => p.email));
-  const added = [...listed].filter((email) => !drawn.has(email));
-  const removed = [...drawn].filter((email) => !listed.has(email));
-  return { added, removed };
-}
+export { diffParticipantsWithDraw } from './validation.js';

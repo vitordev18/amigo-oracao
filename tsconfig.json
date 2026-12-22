@@ -3,6 +3,7 @@
     "target": "es2023",
     "module": "nodenext",
     "strict": true,
+    "allowJs": true,
     "noEmit": true,
     "skipLibCheck": true,
     "types": ["node"]

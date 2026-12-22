@@ -14,12 +14,13 @@ export async function sendAll({
   drawFingerprint,
   dryRun = false,
   onProgress = () => {},
-  mailer: injectedMailer = null,
+  mailer: injectedMailer = /** @type {any} */ (null),
   sleepFn = sleep,
+  store: injectedStore = /** @type {any} */ (null),
+  shouldStop = () => false,
 }) {
-  await mkdir(path.dirname(logPath), { recursive: true });
-  const { state: alreadyProcessed, foreignCount: foreignRecords } =
-    await readLogPartitioned(logPath, { drawFingerprint });
+  const store = injectedStore ?? fileStore({ logPath, drawFingerprint, dryRun });
+  const { state: alreadyProcessed, foreignCount: foreignRecords } = await store.read();
 
   const queue = pairs.filter(({ giver }) => {
     const previous = alreadyProcessed.get(giver.email);
@@ -43,6 +44,7 @@ export async function sendAll({
 
   try {
     for (let i = 0; i < queue.length; i++) {
+      if (shouldStop()) break;
       const { giver, receiver } = queue[i];
       const context = {
         name: giver.name.split(' ')[0],
@@ -80,7 +82,7 @@ export async function sendAll({
       };
       results.push(record);
 
-      if (!dryRun) await appendFile(logPath, JSON.stringify(record) + '\n', 'utf8');
+      await store.append(record);
 
       onProgress({ type: 'sent', index: i + 1, total: queue.length, giver, result, record });
 
@@ -93,7 +95,19 @@ export async function sendAll({
   const sent = results.filter((r) => r.status === 'sent' || r.status === 'simulated');
   const failed = results.filter((r) => r.status === 'failed');
 
-  return { total: pairs.length, skipped, sent, failed };
+  return { total: pairs.length, skipped, sent, failed, pending: queue.length - results.length };
+}
+
+function fileStore({ logPath, drawFingerprint, dryRun }) {
+  return {
+    async read() {
+      await mkdir(path.dirname(logPath), { recursive: true });
+      return readLogPartitioned(logPath, { drawFingerprint });
+    },
+    async append(record) {
+      if (!dryRun) await appendFile(logPath, JSON.stringify(record) + '\n', 'utf8');
+    },
+  };
 }
 
 export function createConsoleProgress() {

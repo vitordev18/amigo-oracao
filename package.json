@@ -8,7 +8,7 @@
     "node": ">=20.6.0"
   },
   "scripts": {
-    "test": "node --test tests/*.test.js && node tests/invariants.js",
+    "test": "node --test tests/*.test.js tests/api/*.test.js && node tests/invariants.js",
     "status": "node --env-file=.env src/cli.js status",
     "validate": "node --env-file=.env src/cli.js validate",
     "preview": "node --env-file=.env src/cli.js preview",
@@ -20,7 +20,7 @@
     "typecheck": "tsc"
   },
   "optionalDependencies": {
-    "nodemailer": "^6.9.14"
+    "nodemailer": "^10.6.11"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
@@ -29,5 +29,8 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
     "vercel": "^69.7.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0"
   }
 }

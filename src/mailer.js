@@ -85,8 +85,9 @@ export function createMailer(config, { fetchImpl = fetch, nodemailerImport = () 
       });
     }
     const info = await smtpTransport.sendMail({
-      from: `"${cfg.senderName}" <${cfg.senderEmail}>`,
-      to: `"${message.toName}" <${message.to}>`,
+      // Object form: a display name can never change the address.
+      from: { name: cfg.senderName, address: cfg.senderEmail },
+      to: { name: message.toName, address: message.to },
       replyTo: cfg.replyTo || undefined,
       subject: message.subject,
       text: message.text,
