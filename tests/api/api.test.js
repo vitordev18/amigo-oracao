@@ -181,3 +181,18 @@ test('envio bloqueado: sem sorteio, lista alterada, envio concorrente', async ()
   assert.equal((await call(send, db, { body: { dryRun: false } })).status, 409);
   assert.equal(db.lease, false);
 });
+
+test('respostas de sorteio, envio e status não citam nenhum participante', async () => {
+  const db = memoryDb();
+  const { deps } = provider();
+  const responses = [
+    await call(draw, db, { body: {} }),
+    await call(send, db, { body: {}, deps }),
+    await call(send, db, { body: { dryRun: false }, deps }),
+    await call(status, db),
+  ];
+  const text = JSON.stringify(responses);
+  for (const { name, email } of db.participants) {
+    assert.ok(!text.includes(name) && !text.includes(email), `resposta cita ${name}`);
+  }
+});

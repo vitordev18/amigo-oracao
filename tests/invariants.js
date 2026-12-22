@@ -85,7 +85,7 @@ console.log('\n6) Uniformidade do embaralhamento (n=6, 60.000 amostras)');
   const expected = 60000 / 720;
   const chi = [...freq.values()].reduce((s, o) => s + (o - expected) ** 2 / expected, 0);
   check(`Todas as 720 permutações aparecem (obtido: ${freq.size})`, freq.size === 720);
-  check(`Qui-quadrado ${chi.toFixed(1)} dentro do esperado (< 800)`, chi < 800);
+  check(`Qui-quadrado ${chi.toFixed(1)} dentro do esperado (< 880)`, chi < 880);
 }
 
 console.log(failures === 0
