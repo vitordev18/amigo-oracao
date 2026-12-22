@@ -4,3 +4,5 @@ participants.csv
 participantes.csv
 output/
 previa-email.html
+.env.local
+.vercel/

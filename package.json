@@ -15,9 +15,19 @@
     "email-test": "node --env-file=.env src/cli.js test",
     "draw": "node --env-file=.env src/cli.js draw",
     "send": "node --env-file=.env src/cli.js send",
-    "report": "node --env-file=.env src/cli.js report"
+    "report": "node --env-file=.env src/cli.js report",
+    "lint": "eslint .",
+    "typecheck": "tsc"
   },
   "optionalDependencies": {
     "nodemailer": "^6.9.14"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vercel": "^69.7.0"
   }
 }
