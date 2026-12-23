@@ -11,7 +11,13 @@ import { createTask } from '../core/task';
   template: `
     <section class="card">
       <h2>Importar CSV</h2>
-      <label>Arquivo (colunas nome, email, excluir)
+      <p class="muted">
+        Colunas nome, email e excluir (opcional: e-mails que a pessoa não pode tirar, separados por ;). Exemplo:
+      </p>
+      <pre>nome,email,excluir
+Ana,ana&#64;exemplo.com,bia&#64;exemplo.com
+Bia,bia&#64;exemplo.com,</pre>
+      <label>Arquivo CSV
         <input type="file" accept=".csv,text/csv" (change)="read($event)" />
       </label>
       @if (csv(); as file) {
@@ -40,14 +46,20 @@ import { createTask } from '../core/task';
         <div class="grid">
           <label>Nome <input formControlName="name" /></label>
           <label>E-mail <input type="email" formControlName="email" /></label>
-          <label>Não pode tirar (nem ser tirado por)
-            <select multiple formControlName="excludes">
-              @for (p of list(); track p.id) {
-                @if (p.id !== editing()) { <option [value]="p.email">{{ p.name }}</option> }
-              }
-            </select>
-          </label>
         </div>
+        <fieldset>
+          <legend>Não pode tirar (nem ser tirado por)</legend>
+          @for (p of list(); track p.id) {
+            @if (p.id !== editing()) {
+              <label class="check">
+                <input type="checkbox" [checked]="form.controls.excludes.value.includes(p.email)" (change)="toggle(p.email)" />
+                {{ p.name }}
+              </label>
+            }
+          } @empty {
+            <span class="muted">Disponível depois de cadastrar outras pessoas.</span>
+          }
+        </fieldset>
         <div class="row">
           <button type="submit" [disabled]="form.invalid || task.busy()">Salvar</button>
           @if (editing()) { <button type="button" class="secondary" (click)="reset()">Cancelar</button> }
@@ -71,14 +83,14 @@ import { createTask } from '../core/task';
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="4" class="muted">Nenhum participante. Importe um CSV (colunas nome, email, excluir) ou adicione acima.</td></tr>
+              <tr><td colspan="4" class="muted">{{ task.busy() ? 'Carregando…' : 'Nenhum participante. Importe um CSV ou adicione acima.' }}</td></tr>
             }
           </tbody>
         </table>
       </div>
       <div class="row">
         <button type="button" [disabled]="task.busy()" (click)="validate()">Validar lista</button>
-        <label class="check"><input type="checkbox" #mx (change)="checkMx.set(mx.checked)" /> Verificar MX dos domínios</label>
+        <label class="check"><input type="checkbox" #mx (change)="checkMx.set(mx.checked)" /> Verificar se os domínios recebem e-mail (MX)</label>
       </div>
       @if (validation(); as result) {
         @for (message of result.errors; track $index) { <p class="error">{{ message }}</p> }
@@ -128,6 +140,12 @@ export class ParticipantsStep implements OnInit {
       this.csv.set(null);
       await this.reload();
     });
+  }
+
+  protected toggle(email: string) {
+    const control = this.form.controls.excludes;
+    const value = control.value;
+    control.setValue(value.includes(email) ? value.filter((e) => e !== email) : [...value, email]);
   }
 
   protected edit(p: Participant) {

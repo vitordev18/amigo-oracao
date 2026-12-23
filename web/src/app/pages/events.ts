@@ -15,7 +15,7 @@ import { createTask } from '../core/task';
         <h1>Seus eventos</h1>
         <button type="button" class="secondary" (click)="signOut()">Sair</button>
       </div>
-      <form class="card row" (submit)="$event.preventDefault(); create()">
+      <form class="card row end" (submit)="$event.preventDefault(); create()">
         <label>Nome do novo evento <input [formControl]="name" /></label>
         <button type="submit" [disabled]="name.invalid || task.busy()">Criar evento</button>
       </form>

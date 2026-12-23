@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { SUPABASE } from './supabase';
+import { DbError } from './task';
 
 export interface EventConfig {
   name: string;
@@ -33,7 +34,7 @@ interface Reply<T> {
 function unwrap<T>({ data, error }: Reply<T>): T {
   if (!error) return data;
   if (error.code === '23505') throw new Error('Já existe um participante com este e-mail.');
-  throw new Error(error.message);
+  throw new DbError(error.message);
 }
 
 const PAGE = 1000;

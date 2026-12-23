@@ -1,8 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 
+/** Raw database failure: kept for debugging, never shown to the organizer. */
+export class DbError extends Error {}
+
 export function errorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
+    if (!error.status) return 'Sem conexão com o servidor. Verifique a internet e tente novamente.';
     const body = error.error as { error?: string; details?: unknown } | null;
     const details = body?.details;
     let extra = '';
@@ -13,6 +17,10 @@ export function errorMessage(error: unknown): string {
       if (removed.length) extra += ` Saíram: ${removed.join(', ')}.`;
     }
     return (body?.error ?? `Falha na requisição (${error.status}).`) + extra;
+  }
+  if (error instanceof DbError) {
+    console.error(error);
+    return 'Não foi possível concluir a operação. Confira os dados e tente novamente.';
   }
   return (error as { message?: string })?.message ?? 'Erro inesperado.';
 }

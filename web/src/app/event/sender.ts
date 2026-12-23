@@ -27,6 +27,3 @@ export function createSender() {
 
   return { task, progress, send };
 }
-
-export const REAL_SEND_WARNING =
-  'Enviar os e-mails de verdade agora? Depois do primeiro envio o sorteio não pode ser refeito.';

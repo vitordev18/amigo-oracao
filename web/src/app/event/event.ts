@@ -54,8 +54,8 @@ const STEPS = ['Participantes', 'Mensagem e teste', 'Sorteio', 'Envio', 'Relató
           @case (0) { <app-participants-step [eventId]="current.id" (updated)="refresh()" /> }
           @case (1) { <app-message-step [eventId]="current.id" /> }
           @case (2) { <app-draw-step [event]="current" (changed)="event.set($event)" (updated)="refresh()" /> }
-          @case (3) { <app-send-step [eventId]="current.id" (updated)="refresh()" /> }
-          @case (4) { <app-report-step [eventId]="current.id" (updated)="refresh()" /> }
+          @case (3) { <app-send-step [eventId]="current.id" [from]="current.sender_email" (updated)="refresh()" /> }
+          @case (4) { <app-report-step [eventId]="current.id" [from]="current.sender_email" (updated)="refresh()" /> }
         }
       }
     </main>

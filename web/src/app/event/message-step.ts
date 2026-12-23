@@ -13,13 +13,15 @@ import { createTask } from '../core/task';
       @if (preview(); as mail) {
         <p><strong>Assunto:</strong> {{ mail.subject }}</p>
         <iframe sandbox="" title="Prévia do e-mail" [srcdoc]="mail.html"></iframe>
+      } @else if (task.busy()) {
+        <p class="muted">Carregando prévia…</p>
       }
       <p><button type="button" class="secondary" [disabled]="task.busy()" (click)="load()">Atualizar prévia</button></p>
       <p class="muted">Nomes de exemplo. Salve as configurações antes de atualizar.</p>
     </section>
     <form class="card" (submit)="$event.preventDefault(); sendTest()">
       <h2>Enviar teste</h2>
-      <div class="row">
+      <div class="row end">
         <label>Destino <input type="email" [formControl]="to" /></label>
         <button type="submit" [disabled]="to.invalid || task.busy()">Enviar [TESTE]</button>
       </div>
