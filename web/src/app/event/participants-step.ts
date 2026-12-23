@@ -1,4 +1,4 @@
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Component, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiService, Validation } from '../core/api';
 import { parseParticipantsCsv } from '../core/csv-import';
@@ -70,6 +70,8 @@ import { createTask } from '../core/task';
                   <button type="button" class="secondary" [disabled]="task.busy()" (click)="remove(p)">Remover</button>
                 </td>
               </tr>
+            } @empty {
+              <tr><td colspan="4" class="muted">Nenhum participante. Importe um CSV (colunas nome, email, excluir) ou adicione acima.</td></tr>
             }
           </tbody>
         </table>
@@ -88,6 +90,7 @@ import { createTask } from '../core/task';
 })
 export class ParticipantsStep implements OnInit {
   readonly eventId = input.required<string>();
+  readonly updated = output<void>();
   private readonly store = inject(Store);
   private readonly api = inject(ApiService);
   protected readonly task = createTask();
@@ -109,6 +112,7 @@ export class ParticipantsStep implements OnInit {
   private async reload() {
     this.validation.set(null);
     this.list.set(await this.store.participants(this.eventId()));
+    this.updated.emit();
   }
 
   protected async read(event: Event) {

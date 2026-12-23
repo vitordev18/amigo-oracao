@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { ApiService, ReportRow } from '../core/api';
 import { createTask } from '../core/task';
 import { createSender, REAL_SEND_WARNING } from './sender';
@@ -46,6 +46,7 @@ const LABELS = { sent: 'Enviado', failed: 'Falhou', pending: 'Pendente' };
 })
 export class ReportStep implements OnInit {
   readonly eventId = input.required<string>();
+  readonly updated = output<void>();
   private readonly api = inject(ApiService);
   protected readonly labels = LABELS;
   protected readonly load = createTask();
@@ -67,6 +68,7 @@ export class ReportStep implements OnInit {
 
   private async reload() {
     this.rows.set((await this.api.report(this.eventId())).rows);
+    this.updated.emit();
   }
 
   protected resend() {

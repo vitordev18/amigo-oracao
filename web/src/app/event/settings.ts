@@ -1,4 +1,4 @@
-import { Component, inject, input, OnInit, output, signal } from '@angular/core';
+import { Component, ElementRef, inject, input, OnInit, output, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PrayerEvent, Store } from '../core/store';
 import { createTask } from '../core/task';
@@ -7,7 +7,7 @@ import { createTask } from '../core/task';
   selector: 'app-settings',
   imports: [ReactiveFormsModule],
   template: `
-    <details class="card">
+    <details #panel class="card" [open]="startOpen">
       <summary>Configurações do evento</summary>
       <form [formGroup]="form" (ngSubmit)="save()">
         <div class="grid">
@@ -15,7 +15,7 @@ import { createTask } from '../core/task';
           <label>Data da revelação <input formControlName="reveal_date" placeholder="30 de novembro" /></label>
           <label>Horário (opcional) <input formControlName="reveal_clock" placeholder="19h30" /></label>
           <label>Nome do remetente <input formControlName="sender_name" /></label>
-          <label>E-mail do remetente (verificado no provedor) <input type="email" formControlName="sender_email" /></label>
+          <label>E-mail do remetente (obrigatório, verificado no provedor) <input #sender type="email" formControlName="sender_email" /></label>
           <label>Responder para (opcional) <input type="email" formControlName="reply_to" /></label>
           <label>Provedor
             <select formControlName="provider">
@@ -52,8 +52,18 @@ export class Settings implements OnInit {
     verse: [''],
   });
 
+  private readonly panel = viewChild.required<ElementRef<HTMLDetailsElement>>('panel');
+  private readonly sender = viewChild.required<ElementRef<HTMLInputElement>>('sender');
+  protected startOpen = false;
+
   ngOnInit() {
     this.form.patchValue(this.event());
+    this.startOpen = !this.event().sender_email;
+  }
+
+  show() {
+    this.panel().nativeElement.open = true;
+    this.sender().nativeElement.focus();
   }
 
   protected save() {

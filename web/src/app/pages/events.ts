@@ -31,7 +31,7 @@ import { createTask } from '../core/task';
           </button>
         </div>
       } @empty {
-        <p class="muted">{{ task.busy() ? 'Carregando…' : 'Nenhum evento ainda.' }}</p>
+        <p class="muted">{{ task.busy() ? 'Carregando…' : 'Nenhum evento ainda. Dê um nome ao primeiro acima; depois cadastre participantes, sorteie e envie.' }}</p>
       }
     </main>
   `,

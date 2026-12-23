@@ -41,6 +41,7 @@ import { createTask } from '../core/task';
 export class DrawStep implements OnInit {
   readonly event = input.required<PrayerEvent>();
   readonly changed = output<PrayerEvent>();
+  readonly updated = output<void>();
   private readonly api = inject(ApiService);
   private readonly store = inject(Store);
   protected readonly task = createTask();
@@ -52,6 +53,7 @@ export class DrawStep implements OnInit {
 
   private async reload() {
     this.status.set(await this.api.status(this.event().id));
+    this.updated.emit();
   }
 
   protected setMode(value: string) {

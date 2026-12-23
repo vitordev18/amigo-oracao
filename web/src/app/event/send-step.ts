@@ -1,4 +1,4 @@
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Component, inject, input, OnInit, output, signal } from '@angular/core';
 import { ApiService, Status } from '../core/api';
 import { createTask } from '../core/task';
 import { createSender, REAL_SEND_WARNING } from './sender';
@@ -38,6 +38,7 @@ import { createSender, REAL_SEND_WARNING } from './sender';
 })
 export class SendStep implements OnInit {
   readonly eventId = input.required<string>();
+  readonly updated = output<void>();
   private readonly api = inject(ApiService);
   protected readonly load = createTask();
   protected readonly sender = createSender();
@@ -49,6 +50,7 @@ export class SendStep implements OnInit {
 
   private async reload() {
     this.status.set(await this.api.status(this.eventId()));
+    this.updated.emit();
   }
 
   protected run(dryRun: boolean) {
