@@ -17,7 +17,12 @@ const STEPS = ['Participantes', 'Mensagem e teste', 'Sorteio', 'Envio', 'Relató
   imports: [RouterLink, Settings, ParticipantsStep, MessageStep, DrawStep, SendStep, ReportStep],
   template: `
     <main>
-      <a routerLink="/events">← Eventos</a>
+      <nav class="crumbs" aria-label="Você está em">
+        <ol>
+          <li><a routerLink="/events">Eventos</a></li>
+          <li aria-current="page">{{ event()?.name ?? (task.busy() ? 'Carregando…' : 'Evento') }}</li>
+        </ol>
+      </nav>
       <p class="error" role="alert">{{ task.error() }}</p>
       @if (event(); as current) {
         <h1>{{ current.name }}</h1>
@@ -27,13 +32,17 @@ const STEPS = ['Participantes', 'Mensagem e teste', 'Sorteio', 'Envio', 'Relató
             @for (label of steps; track label; let i = $index) {
               <li>
                 <button type="button" [class.done]="done()[i]" [attr.aria-current]="step() === i ? 'step' : null" (click)="go(i)">
-                  {{ i + 1 }}. {{ label }}
-                  @if (done()[i]) {
-                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                      <path d="M3 8.5l3.5 3.5L13 4.5" fill="none" stroke="currentColor" stroke-width="2" />
-                    </svg>
-                    <span class="sr-only">(concluída)</span>
-                  }
+                  <span class="mark">
+                    @if (done()[i]) {
+                      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                        <path d="M3 8.5l3.5 3.5L13 4.5" fill="none" stroke="currentColor" stroke-width="2.5" />
+                      </svg>
+                    } @else {
+                      {{ i + 1 }}
+                    }
+                  </span>
+                  <span>{{ label }}</span>
+                  @if (done()[i]) { <span class="sr-only">(concluída)</span> }
                 </button>
               </li>
             }
@@ -41,12 +50,18 @@ const STEPS = ['Participantes', 'Mensagem e teste', 'Sorteio', 'Envio', 'Relató
         </nav>
         <p class="error" role="alert">{{ statusError() }}</p>
         @if (next(); as todo) {
-          <div class="next row between" role="status">
-            <span>{{ todo.text }}</span>
+          <div class="next" role="status">
+            <span class="wax" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+                <path d="M12 21S3 15 3 8.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 9 1.800C21 15 12 21 12 21z" />
+                <path d="M12 9.500v7M9.500 12h5" />
+              </svg>
+            </span>
+            <p>{{ todo.text }}</p>
             @if (todo.step === null) {
-              <button type="button" class="secondary" (click)="settings()?.show()">Abrir configurações</button>
+              <button type="button" (click)="settings()?.show()">Abrir configurações</button>
             } @else if (todo.step !== undefined && todo.step !== step()) {
-              <button type="button" class="secondary" (click)="go(todo.step)">Ir para {{ steps[todo.step] }}</button>
+              <button type="button" (click)="go(todo.step)">Ir para {{ steps[todo.step] }}</button>
             }
           </div>
         }

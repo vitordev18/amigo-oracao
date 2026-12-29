@@ -8,8 +8,8 @@ import { createTask } from '../core/task';
   selector: 'app-login',
   imports: [ReactiveFormsModule],
   template: `
-    <main>
-      <h1>Amigo Oração</h1>
+    <main class="narrow">
+      <h1>Entrar no painel</h1>
       <form class="card" [formGroup]="form" (ngSubmit)="submit()">
         <div class="grid">
           <label>E-mail <input type="email" formControlName="email" autocomplete="username" /></label>

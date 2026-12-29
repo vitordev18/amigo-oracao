@@ -1,9 +1,14 @@
 import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [RouterLink, RouterOutlet],
   selector: 'app-root',
-  template: '<router-outlet />',
+  template: `
+    <header class="brand">
+      <a routerLink="/events"><img src="logo.png" alt="" width="40" height="40" /> Amigo Oração</a>
+    </header>
+    <router-outlet />
+  `,
 })
 export class App {}

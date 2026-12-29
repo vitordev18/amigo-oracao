@@ -37,13 +37,13 @@ const LABELS = { sent: 'Enviado', failed: 'Falhou', pending: 'Pendente' };
       <p class="error" role="alert">{{ sender.task.error() || load.error() }}</p>
       @if (sender.progress(); as p) { <p role="status">{{ p.sent }} de {{ p.total }} enviados.</p> }
       <div class="scroll">
-        <table>
+        <table class="stack">
           <thead><tr><th>Nome</th><th>E-mail</th><th>Status</th><th>Tentativas</th><th>Erro do provedor</th></tr></thead>
           <tbody>
             @for (row of visible(); track row.email) {
               <tr>
-                <td>{{ row.name }}</td><td>{{ row.email }}</td><td>{{ labels[row.status] }}</td>
-                <td>{{ row.attempts }}</td><td class="error">{{ row.error }}</td>
+                <td>{{ row.name }}</td><td>{{ row.email }}</td><td data-label="Status">{{ labels[row.status] }}</td>
+                <td data-label="Tentativas">{{ row.attempts }}</td><td class="error">{{ row.error }}</td>
               </tr>
             } @empty {
               <tr>

@@ -71,12 +71,12 @@ Bia,bia&#64;exemplo.com,</pre>
       <h2>Lista ({{ list().length }})</h2>
       <p class="error" role="alert">{{ task.error() }}</p>
       <div class="scroll">
-        <table>
+        <table class="stack">
           <thead><tr><th>Nome</th><th>E-mail</th><th>Restrições</th><th><span class="muted">Ações</span></th></tr></thead>
           <tbody>
             @for (p of list(); track p.id) {
               <tr>
-                <td>{{ p.name }}</td><td>{{ p.email }}</td><td>{{ p.excludes.join(', ') }}</td>
+                <td>{{ p.name }}</td><td>{{ p.email }}</td><td [attr.data-label]="p.excludes.length ? 'Não tira' : null">{{ p.excludes.join(', ') }}</td>
                 <td class="row">
                   <button type="button" class="secondary" (click)="edit(p)">Editar</button>
                   <button type="button" class="secondary" [disabled]="task.busy()" (click)="remove(p)">Remover</button>

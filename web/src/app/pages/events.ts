@@ -21,10 +21,10 @@ import { createTask } from '../core/task';
       </form>
       <p class="error" role="alert">{{ task.error() }}</p>
       @for (event of events(); track event.id) {
-        <div class="card row between">
+        <div class="card row between event">
           <span>
             <a [routerLink]="['/events', event.id]">{{ event.name }}</a>
-            <span class="muted"> · criado em {{ event.created_at | date: 'dd/MM/yyyy' }}</span>
+            <span class="muted">criado em {{ event.created_at | date: 'dd/MM/yyyy' }}</span>
           </span>
           <button type="button" class="secondary" [disabled]="task.busy()" (click)="remove(event)">
             Excluir
